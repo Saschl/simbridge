@@ -19,8 +19,8 @@ import { deg2rad, distanceWgs84, rad2deg, degreesPerPixel } from './generic/help
 import { createLocalElevationMap } from './gpu/elevationmap';
 import { createElevationProfile } from './gpu/elevationprofile';
 import { bearingWgs84, normalizeHeading, projectWgs84, wgs84toPixelCoordinate } from './gpu/helper';
-import { ElevationProfileConstants, LocalElevationMapConstants } from './gpu/interfaces';
-import { decodeTerrainElevation } from './gpu/terrainsampling';
+import { TerrainSamplingConstants } from './gpu/interfaces';
+import { decodeTerrainElevation, terrainSampleBounds, terrainSampleCoordinates } from './gpu/terrainsampling';
 import { TerrainElevationData, TerrainTexture, verifyPackedTerrain } from './gpu/terraintexture';
 import { Logger } from './logging/logger';
 import {
@@ -121,60 +121,41 @@ export class MapHandler {
   }
 
   private createKernels(): void {
-    const packedTerrain = this.gpu.Kernel !== CPUKernel;
     this.terrainTexture = new TerrainTexture(this.gpu);
     this.detailTexture = new TerrainTexture(this.gpu);
 
-    // register kernel to create the local map
+    const constants: TerrainSamplingConstants = {
+      unknownElevation: UnknownElevation,
+      invalidElevation: InvalidElevation,
+      packedTerrain: this.gpu.Kernel !== CPUKernel,
+    };
+    const settings = {
+      constants,
+      dynamicArguments: true,
+      dynamicOutput: true,
+      pipeline: true,
+      immutable: false,
+      precision: 'single',
+      optimizeFloatMemory: true,
+      tactic: 'speed',
+    } as const;
+    const terrainFunctions = [
+      deg2rad,
+      rad2deg,
+      projectWgs84,
+      wgs84toPixelCoordinate,
+      terrainSampleBounds,
+      terrainSampleCoordinates,
+      decodeTerrainElevation,
+    ];
+
     this.extractLocalElevationMap = this.gpu
-      .createKernel(createLocalElevationMap, {
-        dynamicArguments: true,
-        dynamicOutput: true,
-        pipeline: true,
-        immutable: false,
-        precision: 'single',
-        optimizeFloatMemory: true,
-        tactic: 'speed',
-      })
-      .setConstants<LocalElevationMapConstants>({
-        unknownElevation: UnknownElevation,
-        invalidElevation: InvalidElevation,
-        packedTerrain,
-      })
-      .setFunctions([
-        deg2rad,
-        degreesPerPixel,
-        normalizeHeading,
-        rad2deg,
-        projectWgs84,
-        wgs84toPixelCoordinate,
-        decodeTerrainElevation,
-      ]);
+      .createKernel(createLocalElevationMap, settings)
+      .setFunctions([...terrainFunctions, degreesPerPixel, normalizeHeading]);
 
     this.extractElevationProfile = this.gpu
-      .createKernel(createElevationProfile, {
-        dynamicArguments: true,
-        dynamicOutput: true,
-        pipeline: true,
-        immutable: false,
-        precision: 'single',
-        optimizeFloatMemory: true,
-        tactic: 'speed',
-      })
-      .setConstants<ElevationProfileConstants>({
-        unknownElevation: UnknownElevation,
-        invalidElevation: InvalidElevation,
-        packedTerrain,
-      })
-      .setFunctions([
-        deg2rad,
-        rad2deg,
-        bearingWgs84,
-        distanceWgs84,
-        projectWgs84,
-        wgs84toPixelCoordinate,
-        decodeTerrainElevation,
-      ]);
+      .createKernel(createElevationProfile, settings)
+      .setFunctions([...terrainFunctions, bearingWgs84, distanceWgs84]);
   }
 
   private async readTerrainMap(): Promise<TerrainMap | undefined> {

@@ -1,7 +1,7 @@
 import { normalizeHeading, projectWgs84, wgs84toPixelCoordinate } from './helper';
 import { rad2deg } from '../generic/helper';
 import { LocalElevationMapParameters } from './interfaces';
-import { decodeTerrainElevation } from './terrainsampling';
+import { decodeTerrainElevation, terrainSampleBounds, terrainSampleCoordinates } from './terrainsampling';
 
 export function createLocalElevationMap(
   this: LocalElevationMapParameters,
@@ -70,19 +70,12 @@ export function createLocalElevationMap(
   if (pixel[1] < 0 || pixel[1] >= worldMapHeight || pixel[0] < 0 || pixel[0] >= worldMapWidth)
     return this.constants.unknownElevation;
 
-  if (
-    pixel[0] >= detailLeft &&
-    pixel[1] >= detailTop &&
-    pixel[0] < detailLeft + detailWidth &&
-    pixel[1] < detailTop + detailHeight
-  ) {
-    const x = pixel[0] - detailLeft;
-    const y = pixel[1] - detailTop;
-    if (!this.constants.packedTerrain) return detailMap[y][x];
-    return decodeTerrainElevation(detailMap[y][x * 2], detailMap[y][x * 2 + 1]);
-  }
-  const coarseX = Math.floor(pixel[0] / 2);
-  const coarseY = Math.floor(pixel[1] / 2);
-  if (!this.constants.packedTerrain) return worldMap[coarseY][coarseX];
-  return decodeTerrainElevation(worldMap[coarseY][coarseX * 2], worldMap[coarseY][coarseX * 2 + 1]);
+  const bounds = terrainSampleBounds(detailLeft, detailTop, detailWidth, detailHeight);
+  const sample = terrainSampleCoordinates(pixel[0], pixel[1], bounds, this.constants.packedTerrain);
+  const column = sample[0];
+  const row = sample[1];
+  const low = sample[2] === 1 ? detailMap[row][column] : worldMap[row][column];
+  return this.constants.packedTerrain
+    ? decodeTerrainElevation(low, sample[2] === 1 ? detailMap[row][column + 1] : worldMap[row][column + 1])
+    : low;
 }

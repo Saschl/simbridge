@@ -1,20 +1,13 @@
 import { IKernelFunctionThis } from 'gpu.js';
 
-export type LocalElevationMapConstants = {
+export type TerrainSamplingConstants = {
   packedTerrain: boolean;
   unknownElevation: number;
   invalidElevation: number;
 };
 
-export type LocalElevationMapParameters = IKernelFunctionThis<LocalElevationMapConstants>;
-
-export type ElevationProfileConstants = {
-  packedTerrain: boolean;
-  unknownElevation: number;
-  invalidElevation: number;
-};
-
-export type ElevationProfileParameters = IKernelFunctionThis<ElevationProfileConstants>;
+export type LocalElevationMapParameters = IKernelFunctionThis<TerrainSamplingConstants>;
+export type ElevationProfileParameters = IKernelFunctionThis<TerrainSamplingConstants>;
 
 export type HistogramConstants = {
   minimumElevation: number;
