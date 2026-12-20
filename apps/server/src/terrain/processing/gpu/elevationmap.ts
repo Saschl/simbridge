@@ -25,8 +25,7 @@ export function createLocalElevationMap(
   arcMode: boolean,
   centerOffsetY: number,
   detailMap: number[][],
-  // Detail crop in original-grid coordinates. Scalars stay uniforms; an array
-  // argument would be uploaded as a texture and sampled on every read.
+  // Detail crop in original-grid coordinates
   detailLeft: number,
   detailTop: number,
   detailWidth: number,
@@ -42,7 +41,7 @@ export function createLocalElevationMap(
   if (centerOffsetY === 0 && arcMode === true && distancePixels > ndHeight) return this.constants.invalidElevation;
 
   const distance = distancePixels * (meterPerPixel / 2.0);
-  const angle = rad2deg(Math.acos(delta[1] / distancePixels));
+  const angle = distancePixels === 0 ? 0.0 : rad2deg(Math.acos(delta[1] / distancePixels));
   let bearing = 0.0;
   if (this.thread.x > centerX) {
     bearing = angle;

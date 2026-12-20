@@ -26,8 +26,7 @@ export function createElevationProfile(
   waypointsPointCount: number,
   distancePerPixel: number,
   detailMap: number[][],
-  // Detail crop in original-grid coordinates. Scalars stay uniforms; an array
-  // argument would be uploaded as a texture and sampled on every line step.
+  // Detail crop in original-grid coordinates.
   detailLeft: number,
   detailTop: number,
   detailWidth: number,
